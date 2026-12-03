@@ -17,6 +17,7 @@ const props = defineProps<{ externalBusy?: boolean; encrypted?: boolean }>()
 const auth = useAuthStore(), directory = useJournalStorage(), ownerId = auth.user?.id
 const selectedDate = ref(''), dateInput = ref(''), saved = ref<Journal | null>(null)
 const form = reactive({ title: '', content: '' }), ready = ref(false), busy = ref(false), loading = ref(false)
+const editing = ref(false)
 const error = ref(''), notice = ref(''), historyError = ref(''), sourceChanged = ref(false)
 const records = ref<JournalSummary[]>([]), total = ref(0), page = ref(1)
 const filters = reactive({ start_date: '', end_date: '', q: '' })
@@ -43,12 +44,24 @@ watch([dirty, busy], () => emit('lockBinding', dirty.value || busy.value), { imm
 function apply(day: JournalDay) {
   selectedDate.value = day.entry_date; dateInput.value = day.entry_date; saved.value = day.entry
   form.title = day.entry?.title || ''; form.content = day.entry?.content || ''; ready.value = true
+  editing.value = !day.entry
 }
 function resolveDiscard(value: boolean) { discardDialog.value?.close(); confirmDiscard?.(value); confirmDiscard = undefined }
 function mayDiscard(): Promise<boolean> {
   if (!dirty.value) return Promise.resolve(true)
   if (confirmDiscard) return Promise.resolve(false)
   return new Promise(resolve => { confirmDiscard = resolve; discardDialog.value?.showModal() })
+}
+function beginEditing() {
+  if (busy.value || props.externalBusy || !connected.value || sourceChanged.value || !current()) return
+  editing.value = true
+}
+async function cancelEditing() {
+  if (busy.value || props.externalBusy || !current()) return
+  const request = version
+  if (!(await mayDiscard()) || !current() || request !== version || busy.value || props.externalBusy) return
+  apply({ entry_date: selectedDate.value, entry: saved.value })
+  editing.value = false
 }
 async function openDay(date?: string) {
   if (busy.value || props.externalBusy || !connected.value || !(await mayDiscard()) || !current()) { dateInput.value = selectedDate.value; return }
@@ -161,6 +174,7 @@ watch([() => directory.state.value.bindingVersion, () => directory.state.value.s
 }, { flush: 'sync' })
 watch(() => auth.user?.id, () => {
   ++version; ++historyVersion; saved.value = null; form.title = ''; form.content = ''; records.value = []; error.value = ''; notice.value = ''; storage = undefined; resolveDiscard(false)
+  editing.value = false; ready.value = false
 }, { flush: 'sync' })
 function beforeUnload(event: BeforeUnloadEvent) { if (dirty.value) { event.preventDefault(); event.returnValue = '' } }
 watch(() => props.externalBusy, (value, previous) => { if (previous && !value && !dirty.value && connected.value) void openDay(selectedDate.value || undefined) })
@@ -177,7 +191,12 @@ onUnmounted(() => { disposed = true; ++version; ++historyVersion; storage = unde
     <div class="heading"><label>记录日期 <input v-model="dateInput" type="date" min="1000-01-01" max="9999-12-31" :disabled="busy || !connected" @change="dateInput && openDay(dateInput)"></label><button class="quiet" :disabled="busy || !connected" @click="openDay(selectedDate || undefined)">{{ encrypted ? '重新载入云端版本' : '重新载入磁盘版本' }}</button></div>
     <template v-if="ready">
       <p class="muted">{{ sourceChanged ? '目录已变化，需重新载入' : dirty ? '有未保存的修改' : saved ? '已载入保存版本' : '这一天尚未记录' }} · {{ auth.user?.timezone }} · <span v-if="encrypted">云端加密</span><span v-else>{{ selectedDate.slice(0, 4) }}/{{ selectedDate.slice(5, 7) }}/{{ selectedDate }}.md</span></p>
-      <form @submit.prevent="requestSave"><fieldset :disabled="busy || externalBusy">
+      <article v-if="!editing && saved" class="journal-reading" aria-label="日记正文">
+        <time :datetime="saved.entry_date">{{ saved.entry_date }}</time>
+        <h3>{{ saved.title || '这一天的记录' }}</h3>
+        <div class="preview reading-preview" v-html="preview"></div>
+      </article>
+      <form v-else-if="editing" @submit.prevent="requestSave"><fieldset :disabled="busy || externalBusy">
         <label for="local-journal-title">日记标题（可选）</label><input id="local-journal-title" v-model="form.title" maxlength="400" placeholder="给今天起个名字">
         <button type="button" class="quiet" :disabled="!!form.content" @click="form.content = dailyTemplate">插入每日回顾模板</button>
         <div class="writing-grid"><div><label for="local-journal-content">正文（Markdown）</label><textarea id="local-journal-content" v-model="form.content" maxlength="200000" rows="18" required :placeholder="encrypted ? '确认后加密保存到服务器' : '保存在你选择的本地文件夹'"></textarea></div><div><h3>预览</h3><article class="preview" v-html="preview"></article></div></div>
@@ -185,10 +204,15 @@ onUnmounted(() => { disposed = true; ++version; ++historyVersion; storage = unde
         <p v-else class="muted">正文、标题及搜索词在本地处理。保存前会校验内容长度和磁盘版本。</p>
         <div class="actions">
           <button class="primary-button" :disabled="!dirty || !connected || sourceChanged">{{ encrypted ? '保存加密日记' : '保存本地日记' }}</button>
-          <button v-if="saved" type="button" class="quiet" :disabled="dirty || sourceChanged || (encrypted && !localReady)" @click="requestCopy">{{ encrypted ? '复制到本地' : '复制到云端加密' }}</button>
-          <button v-if="saved" type="button" class="quiet" :disabled="!connected || sourceChanged" @click="deleteDialog?.showModal()">{{ encrypted ? '删除加密日记' : '删除本地日记' }}</button>
+          <button type="button" class="quiet" @click="cancelEditing">取消编辑</button>
         </div>
       </fieldset></form>
+      <div v-else class="journal-empty"><p>这一天尚未记录。</p><button class="primary-button" :disabled="busy || externalBusy || !connected || sourceChanged" @click="beginEditing">开始记录</button></div>
+      <div v-if="saved" class="actions">
+        <button v-if="!editing" class="primary-button" :disabled="busy || externalBusy || !connected || sourceChanged" @click="beginEditing">编辑日记</button>
+        <button type="button" class="quiet" :disabled="busy || externalBusy || dirty || sourceChanged || (encrypted && !localReady)" @click="requestCopy">{{ encrypted ? '复制到本地' : '复制到云端加密' }}</button>
+        <button type="button" class="quiet" :disabled="busy || externalBusy || !connected || sourceChanged" @click="deleteDialog?.showModal()">{{ encrypted ? '删除加密日记' : '删除本地日记' }}</button>
+      </div>
     </template>
   </section>
   <section class="panel history" :aria-label="encrypted ? '加密日记列表' : '本地日记列表'"><h2>{{ encrypted ? '回看加密记录' : '回看本地记录' }}</h2>
@@ -213,5 +237,6 @@ onUnmounted(() => { disposed = true; ++version; ++historyVersion; storage = unde
 </template>
 
 <style scoped>
+.journal-reading{margin-top:24px;min-width:0}.journal-reading time{font-size:calc(13px * var(--ui-font-scale,1));color:var(--text-muted)}.journal-reading h3{font-size:calc(22px * var(--ui-font-scale,1));line-height:1.5;overflow-wrap:anywhere}.reading-preview{max-height:75vh;min-height:160px}.journal-empty{padding:24px 0}
 .local-editor,.history{margin-top:24px;padding:24px!important}.heading,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.actions{justify-content:flex-start;margin-top:18px}.quiet{padding:10px 14px;border-radius:8px;font:inherit;cursor:pointer}.writing-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}.writing-grid>div{min-width:0}.writing-grid textarea{width:100%;box-sizing:border-box;padding:14px;resize:vertical;font:inherit;line-height:1.8}.preview{max-height:560px;overflow:auto;overflow-wrap:anywhere;line-height:1.9}.preview :deep(pre),.preview :deep(table){overflow:auto;display:block}fieldset{border:0;padding:0;min-width:0}.filters{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;gap:12px;align-items:end}ul{list-style:none;padding:0}.entry{width:100%;display:flex;gap:20px;text-align:left;margin-top:10px}.entry strong{overflow-wrap:anywhere}.primary-button{width:auto;margin:0}dialog{max-width:480px;padding:24px;border:0;border-radius:12px;color:var(--text-primary)}p{line-height:1.8}@media(max-width:960px){.writing-grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}}
 </style>
