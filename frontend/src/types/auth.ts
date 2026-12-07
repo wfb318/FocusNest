@@ -6,6 +6,7 @@ export interface User {
   nickname: string | null
   avatar_url: string | null
   timezone: string
+  notice_seen_version: string | null
   created_at: string
   updated_at: string
 }

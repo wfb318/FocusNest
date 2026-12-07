@@ -34,6 +34,7 @@ class UserRead(BaseModel):
     nickname: str | None
     avatar_url: str | None
     timezone: str
+    notice_seen_version: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -61,3 +62,8 @@ class UserUpdate(BaseModel):
     @classmethod
     def trim_nickname(cls, value: str | None) -> str | None:
         return (value.strip() or None) if value is not None else None
+
+
+class NoticeReadInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: str = Field(min_length=1, max_length=32)

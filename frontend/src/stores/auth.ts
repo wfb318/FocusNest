@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { configureAuthTransport } from '../api/client'
-import { getAccount, loginAccount, logoutAccount, refreshAccount, updateAccount } from '../api/auth'
+import { getAccount, loginAccount, logoutAccount, readNotice, refreshAccount, updateAccount } from '../api/auth'
 import type { LoginInput, ProfileUpdate, TokenResponse, User } from '../types/auth'
 import { configureJournalAccount } from './journalStorage'
 
@@ -127,6 +127,13 @@ export const useAuthStore = defineStore('auth', () => {
     const result = await getAccount()
     if (sessionVersion() === version && result.id === owner) user.value = result
   }
+  async function acknowledgeNotice(version: string) {
+    const generationAtStart = sessionVersion(), owner = user.value?.id
+    if (!owner) return
+    const result = await readNotice(version)
+    if (sessionVersion() !== generationAtStart || user.value?.id !== owner) return
+    user.value = { ...user.value, notice_seen_version: result.notice_seen_version }
+  }
   configureAuthTransport(() => accessToken.value, refresh, sessionVersion)
-  return { user, initialized, initialize, login, logout, saveProfile, reloadProfile }
+  return { user, initialized, initialize, login, logout, saveProfile, reloadProfile, acknowledgeNotice }
 })

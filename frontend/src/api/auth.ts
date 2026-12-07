@@ -22,6 +22,9 @@ export async function updateAccount(input: ProfileUpdate) {
 export async function getAccount() {
   return unwrap((await apiClient.get<ApiResponse<User>>('/users/me')).data)
 }
+export async function readNotice(version: string) {
+  return unwrap((await apiClient.post<ApiResponse<User>>('/users/me/notice/read', { version })).data)
+}
 export async function sendHeartbeat() {
   await apiClient.post('/users/me/heartbeat', {})
 }

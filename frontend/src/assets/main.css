@@ -46,3 +46,5 @@ body #app .workspace .main .editor-panel .buttons{position:static;bottom:auto}
 :root{font-size:calc(16px * var(--ui-font-scale,1))}body #app .workspace .sidebar{width:clamp(238px,calc(238px * var(--ui-font-scale,1)),310px)}body #app .brand{flex-wrap:wrap;overflow-wrap:anywhere}@media(max-width:720px){body #app .workspace .sidebar{width:100%}}
 
 body #app .workspace .el-tag,body #app .workspace .el-alert,body #app .workspace .small-label{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-color:transparent;color:var(--text-primary)}
+
+body #app dialog.workspace-guide-dialog{background:rgba(var(--glass-rgb),.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}

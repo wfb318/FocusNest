@@ -6,6 +6,7 @@ import { errorMessage } from '../api/client'
 import WorkspaceStatus from '../components/WorkspaceStatus.vue'
 import ScheduleTemplateReminder from '../components/ScheduleTemplateReminder.vue'
 import PresenceHeartbeat from '../components/PresenceHeartbeat.vue'
+import WorkspaceGuide from '../components/WorkspaceGuide.vue'
 import { useWorkspaceRuntime } from '../stores/workspaceRuntime'
 import { confirmJournalLeave } from '../services/journalDraftGuard'
 
@@ -52,7 +53,7 @@ async function logout() {
         <div v-if="error" role="alert" class="form-error">{{ error }}</div>
       </div>
     </aside>
-    <main class="main"><ScheduleTemplateReminder :key="auth.user.id" /><RouterView :key="auth.user.id" /></main>
+    <main class="main"><WorkspaceGuide :key="auth.user.id" /><ScheduleTemplateReminder :key="auth.user.id" /><RouterView :key="auth.user.id" /></main>
     <WorkspaceStatus />
     <PresenceHeartbeat :key="auth.user.id" />
   </div>

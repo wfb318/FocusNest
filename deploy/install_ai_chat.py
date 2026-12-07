@@ -22,6 +22,9 @@ ROOT = Path("/srv/focusnest")
 BACKEND = ROOT / "backend"
 PYTHON = BACKEND / ".venv/bin/python"
 PACKAGE = Path(__file__).resolve().parent
+SCHEMA_REVISION = "0021_ai_chat"
+ACCEPTED_REVISIONS = {"0019_admin_and_presence", "0020_ideas", "0021_ai_chat"}
+READY_LABEL = "AI_CHAT_UPDATE_READY"
 
 
 class DeploymentError(RuntimeError):
@@ -115,7 +118,7 @@ def main():
         PYTHON,
         BACKEND / ".env",
         PACKAGE / "backend/app/main.py",
-        PACKAGE / "backend/alembic/versions/0021_ai_chat.py",
+        PACKAGE / ("backend/alembic/versions/" + SCHEMA_REVISION + ".py"),
         PACKAGE / "backend/scripts/manage_admin.py",
         PACKAGE / "backend/alembic.ini",
         PACKAGE / "backend/requirements.txt",
@@ -163,7 +166,7 @@ def main():
     with connection, connection.cursor() as cursor:
         cursor.execute("SELECT version_num FROM alembic_version")
         revisions = {row[0] for row in cursor.fetchall()}
-    if revisions not in ({"0019_admin_and_presence"}, {"0020_ideas"}, {"0021_ai_chat"}):
+    if revisions not in ({revision} for revision in ACCEPTED_REVISIONS):
         raise SystemExit("Unexpected schema version; no deployment was started.")
 
     backup_root = Path("/var/backups/focusnest")
@@ -236,7 +239,7 @@ def main():
         os.chmod(BACKEND / "requirements.txt", 0o644)
         install_dependencies(backup_root)
         environment = dict(os.environ, MYSQL_USER="focusnest_migrate", MYSQL_PASSWORD=password)
-        run(PYTHON, "-m", "alembic", "upgrade", "head", cwd=BACKEND, env=environment)
+        run(PYTHON, "-m", "alembic", "upgrade", SCHEMA_REVISION, cwd=BACKEND, env=environment)
         after = table_counts(password)
         preserved = all(after.get(name) == count for name, count in before.items())
         expected_tables = set(before) | {
@@ -264,7 +267,10 @@ def main():
         os.chown(index, owner.st_uid, owner.st_gid)
         os.chmod(index, 0o644)
         index.replace(ROOT / "frontend/index.html")
-        print("AI_CHAT_UPDATE_READY: schema 0021, backend healthy, frontend installed.")
+        print(
+            f"{READY_LABEL}: schema {SCHEMA_REVISION.split('_')[0]}, "
+            "backend healthy, frontend installed."
+        )
         print("Refresh with Ctrl+F5 and open /ai. If disabled, run scripts/manage_ai.py enable.")
         print("API keys must be entered in the website, never in terminal arguments.")
         return 0
@@ -294,7 +300,7 @@ def main():
             subprocess.run(["systemctl", "start", "focusnest"], check=False)
 
 
-if __name__ == "__main__":
+def cli():
     try:
         raise SystemExit(main())
     except (pymysql.Error, OSError):
@@ -303,3 +309,7 @@ if __name__ == "__main__":
         )
     except (EOFError, KeyboardInterrupt):
         raise SystemExit("Update cancelled. Check service status before leaving the terminal.")
+
+
+if __name__ == "__main__":
+    cli()
