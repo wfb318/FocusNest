@@ -2,12 +2,14 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     admin,
+    ai,
     auth,
     dashboard,
     documents,
     encrypted_journals,
     focus,
     health,
+    ideas,
     journals,
     note_folders,
     notes,
@@ -35,3 +37,5 @@ api_router.include_router(schedules.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(problems.router)
 api_router.include_router(statistics.router)
+api_router.include_router(ideas.router)
+api_router.include_router(ai.router)

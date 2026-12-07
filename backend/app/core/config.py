@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     refresh_token_days: int = Field(default=7, ge=1, le=30)
     cookie_secure: bool = False
 
+    # Global feature switch. Every authenticated account uses its own encrypted keys.
+    ai_enabled: bool = False
+
     # Only the location is configured here; content keys never belong in .env.
     content_keyring_file: Path | None = Field(default=None, repr=False)
 

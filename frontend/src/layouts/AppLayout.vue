@@ -9,7 +9,6 @@ import PresenceHeartbeat from '../components/PresenceHeartbeat.vue'
 import { useWorkspaceRuntime } from '../stores/workspaceRuntime'
 import { confirmJournalLeave } from '../services/journalDraftGuard'
 
-const upcoming = ['AI 助手']
 const auth = useAuthStore()
 const router = useRouter()
 const runtime = useWorkspaceRuntime()
@@ -40,10 +39,11 @@ async function logout() {
         <RouterLink to="/statistics" class="nav-link" active-class="active">统计</RouterLink>
         <RouterLink to="/journals" class="nav-link" active-class="active">日记</RouterLink>
         <RouterLink to="/notes" class="nav-link" active-class="active">笔记</RouterLink>
+        <RouterLink to="/ideas" class="nav-link" active-class="active">灵感</RouterLink>
         <RouterLink to="/problems" class="nav-link" active-class="active">问题备忘</RouterLink>
         <RouterLink to="/documents" class="nav-link" active-class="active">文档</RouterLink>
         <RouterLink v-if="auth.user.role === 'admin'" to="/admin" class="nav-link" active-class="active">管理后台</RouterLink>
-        <div v-for="item in upcoming" :key="item" class="nav-disabled" aria-disabled="true">{{ item }} <span>待开发</span></div>
+        <RouterLink to="/ai" class="nav-link" active-class="active">AI 助手</RouterLink>
       </nav>
       <div class="sidebar-bottom">
         <RouterLink to="/settings" class="nav-link" active-class="active">设置与外观</RouterLink>

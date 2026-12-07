@@ -1,5 +1,17 @@
 # FocusNest
 
+**AI 服务器依赖权限修复已准备。** 生产截图确认新依赖不可被服务账号读取，现提供小修复包和修正后的 r2 完整安装包；生产执行与模型调用待验收，无需新迁移或前端构建。[原因、代码及修复步骤](docs/AI_DEPENDENCY_PERMISSIONS.md)
+
+**AI 已开放给所有登录用户。** 站点启用后，新老账号均可使用自己的 API Key；模型配置、聊天、额度和请求占用分别隔离。保留全局开关，移除指定账号白名单，无新数据库迁移。[本轮代码与服务器更新](docs/AI_OPEN_ACCESS.md)
+
+**AI 第一步同日补充已完成。** 支持 DeepSeek、通义千问、Kimi、智谱的个人配置，跨厂商切换确认和 Markdown 回复阅读展示；沿用 `0021_ai_chat`，无新增表结构。[新增/修改代码、验证与最新服务器更新包](docs/AI_MODELS_READING.md)
+
+**2026-12-07 AI 第一步已在本机实现。** 支持个人 DeepSeek 配置、加密 API Key、模型选择、多会话与加密历史；仅向显式启用的测试账号开放，暂不读取工作区或执行工具。本机数据库为 `0021_ai_chat`，真实模型调用与服务器更新待验证。[使用、代码清单与服务器更新](docs/AI_CHAT.md)
+
+**灵感 Idea 模块已实现。** 支持快速记录、卡片阅读、编辑、搜索、置顶和删除，数据库版本为 `0020_ideas`。[使用、代码清单和更新步骤](docs/IDEAS.md)
+
+需求确认、实施交付、服务器更新和 GitHub 上传按[项目协作工作流](docs/WORKFLOW.md)执行。
+
 日记支持默认阅读历史记录，主动进入编辑，保存后返回阅读。[日记阅读模式与服务器更新](docs/JOURNAL_READING.md)
 
 **2026-11-26 管理员扩展已实现。** 支持独立管理员控制台创建命令、角色权限、用户列表、注册人数和近 5 分钟在线统计，数据库版本为 `0019_admin_and_presence`。 [管理员使用、文件清单和更新步骤](docs/ADMINISTRATION.md)
@@ -33,7 +45,7 @@ ER 图、数据字典、索引和 SQL 练习见 [数据库结构与学习指南]
 - 当前已完成 Phase 0、Phase 1，已实现 Phase 2 Tasks、Phase 3 Focus、Phase 4 Journal、Phase 5 Notes、Phase 6 Documents、Phase 7 Dashboard 与 Phase 8 Statistics。下一业务阶段为 Phase 9 Tools。
 - 后续顺序：Phase 2 Tasks → 3 Focus → 4 Journal → 5 Notes → 6 Documents → 7 Dashboard → 8 Statistics → 9 Tools → 10 部署。
 - 非 AI 核心先完成；普通聊天 AI 默认只使用当前聊天和用户主动提供的内容。Workspace Agent 必须在明确授权范围内通过 Tool → Service 操作，写入需确认。
-- Tools、Appearance、AI Provider 和未来小程序属于新版规划，不代表当前已实现。
+- Tools、其他 AI Provider 和未来小程序仍属后续规划；当前 DeepSeek 普通聊天及外观能力的实现范围以对应功能文档为准。
 - 同步前文档备份：`docs/archive/2026-09-29-170311/`。原说明书内容完整保留在归档中。
 
 ## 本机运行

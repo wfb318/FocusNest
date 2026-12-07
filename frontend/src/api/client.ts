@@ -49,6 +49,8 @@ apiClient.interceptors.response.use(response => {
 export function errorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) return '操作失败，请稍后重试。'
   const code = error.response?.data?.code
+  if (code === 42200 && error.config?.url?.startsWith('/ai')) return '请检查模型配置与消息：地址需与所选服务商的官方 HTTPS 接口匹配；模型标识、API Key、内容和版本需有效。'
+  if (code === 42200 && error.config?.url?.startsWith('/ideas')) return '灵感内容为 1–10000 字符，不能为空；请检查关键词、页码和版本。'
   if (code === 40320) return '云端日记已停止自动读取，请主动打开历史日记只读入口。'
   if (code === 40321) return '日记已改用本地保存，服务器不再接受日记写入或删除。'
   if (code === 42200 && error.config?.url?.startsWith('/statistics')) return '请选择有效的起止日期。'
@@ -74,6 +76,16 @@ export function errorMessage(error: unknown): string {
     return '文件夹名称需为 1–100 字符，不能使用斜杠、控制字符或仅用点号。'
   }
   const messages: Record<number, string> = {
+    40350: '网站 AI 功能暂未启用，请联系维护者开启。',
+    40450: 'AI 配置、会话或请求不存在，或无权访问，请刷新。',
+    40950: '聊天或模型配置已变化，请刷新后再操作，当前输入仍保留。',
+    40951: '当前账号已有 AI 请求处理中。请刷新状态；中断的请求最多约 3 分钟后解除占用。',
+    40952: '切换服务商需要确认聊天历史的发送范围；配置已变化时请刷新后重新选择。',
+    40953: '服务商和接口地址在保存后固定。请添加新的模型配置，再在聊天中确认切换。',
+    42950: 'AI 调用达到限额：每分钟最多 6 次，滚动 24 小时最多 200 次（含测试）。',
+    42250: 'AI 配置或会话达到上限，或接口地址不受支持。每账号最多 20 个模型、200 个聊天，每聊天最多 500 次提问。',
+    40441: '灵感不存在或已被删除，请刷新列表。',
+    40941: '灵感已在其他页面修改，请刷新后重新编辑；当前输入仍保留。',
     40340: '当前账号没有管理员权限，请使用独立管理员账号登录。',
     40408: '问题不存在或无权访问，请刷新列表。',
     40912: '问题已在其他页面修改，请刷新后重新编辑；当前输入仍保留。',
